@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { RoundedBox, MeshTransmissionMaterial, Float } from "@react-three/drei";
 import type { BottlePalette } from "@/lib/products";
+import { ScentPlume } from "./ScentPlume";
 
 interface Props {
   palette: BottlePalette;
@@ -109,15 +110,15 @@ export function PerfumeBottle({ palette, pointer, scroll, lowPower = false }: Pr
       // scroll drives the hero rotation, pointer adds a parallax layer
       const targetRotY = s * Math.PI * 1.15 + pointer.current.x * 0.22;
       const targetRotX = -0.06 + s * 0.1 + pointer.current.y * -0.12;
-      group.current.rotation.y += (targetRotY - group.current.rotation.y) * (d * 5.2);
-      group.current.rotation.x += (targetRotX - group.current.rotation.x) * (d * 4.5);
-      group.current.rotation.z += (-pointer.current.x * 0.045 - group.current.rotation.z) * (d * 3.6);
+      group.current.rotation.y += (targetRotY - group.current.rotation.y) * (d * 3.6);
+      group.current.rotation.x += (targetRotX - group.current.rotation.x) * (d * 3.2);
+      group.current.rotation.z += (-pointer.current.x * 0.045 - group.current.rotation.z) * (d * 2.8);
 
       const targetY = -0.05 + Math.sin(t * 0.55) * 0.045 + s * 0.28;
       group.current.position.y += (targetY - group.current.position.y) * (d * 4);
 
       const targetX = pointer.current.x * 0.16;
-      group.current.position.x += (targetX - group.current.position.x) * (d * 4);
+      group.current.position.x += (targetX - group.current.position.x) * (d * 3);
     }
 
     if (capRef.current) {
@@ -286,6 +287,9 @@ export function PerfumeBottle({ palette, pointer, scroll, lowPower = false }: Pr
           </mesh>
         </group>
       </Float>
+
+      {/* scent escaping the atomiser — outside the rotating group so it rises true */}
+      <ScentPlume origin={[0, 1.86, 0.02]} lowPower={lowPower} />
     </>
   );
 }

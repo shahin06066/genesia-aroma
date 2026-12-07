@@ -104,8 +104,8 @@ export function HeroScene({
     const smoothed = { x: 0, y: 0 };
     const loop = () => {
       // light smoothing so the spotlight glides instead of snapping
-      smoothed.x += (target.current.x - smoothed.x) * 0.07;
-      smoothed.y += (target.current.y - smoothed.y) * 0.07;
+      smoothed.x += (target.current.x - smoothed.x) * 0.045;
+      smoothed.y += (target.current.y - smoothed.y) * 0.045;
       pointer.current.x = smoothed.x;
       pointer.current.y = smoothed.y;
       raf = requestAnimationFrame(loop);

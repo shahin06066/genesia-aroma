@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { products } from "@/lib/products";
 import { BRAND, waLink } from "@/lib/data";
 import { isLowPowerDevice } from "@/lib/utils";
+import { useSmoothPointer } from "@/hooks/useSmoothPointer";
 import { StaticBottleFallback } from "@/components/three/HeroScene";
 
 const HeroScene = dynamic(
@@ -76,6 +77,13 @@ export function Hero() {
     setLowPower(isLowPowerDevice() || Boolean(reduced));
   }, [reduced]);
 
+  const pointer = useSmoothPointer(95, 24);
+  const glowX = useTransform(pointer.x, [-1, 1], [22, -22]);
+  const glowY = useTransform(pointer.y, [-1, 1], [16, -16]);
+  const noteX = useTransform(pointer.x, [-1, 1], [-14, 14]);
+  const noteY = useTransform(pointer.y, [-1, 1], [-10, 10]);
+  const ribbonX = useTransform(pointer.x, [-1, 1], [-30, 30]);
+
   const copyY = useTransform(scrollYProgress, [0, 0.75], [0, -70]);
   const copyOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
   const noteOpacity = useTransform(scrollYProgress, [0, 0.22], [0.7, 1]);
@@ -89,9 +97,18 @@ export function Hero() {
       {/* ── atmosphere ── */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_-10%,#1d1418_0%,#0b0b0d_46%,#0b0b0d_100%)]" />
-        <div className="absolute left-[8%] top-[14%] h-[46vw] w-[46vw] max-h-[620px] max-w-[620px] rounded-full bg-[#2a080c]/45 blur-[120px]" />
-        <div className="absolute right-[2%] top-[34%] h-[38vw] w-[38vw] max-h-[520px] max-w-[520px] rounded-full bg-[#c87d32]/10 blur-[130px]" />
-        <div className="absolute bottom-[-12%] left-[26%] h-[34vw] w-[34vw] max-h-[440px] max-w-[440px] rounded-full bg-[#11382d]/22 blur-[120px]" />
+        <motion.div
+          style={reduced ? undefined : { x: glowX, y: glowY }}
+          className="absolute left-[8%] top-[14%] h-[46vw] w-[46vw] max-h-[620px] max-w-[620px] rounded-full bg-[#2a080c]/45 blur-[120px]"
+        />
+        <motion.div
+          style={reduced ? undefined : { x: glowY, y: glowX }}
+          className="absolute right-[2%] top-[34%] h-[38vw] w-[38vw] max-h-[520px] max-w-[520px] rounded-full bg-[#c87d32]/10 blur-[130px]"
+        />
+        <motion.div
+          style={reduced ? undefined : { x: glowX, y: glowY }}
+          className="absolute bottom-[-12%] left-[26%] h-[34vw] w-[34vw] max-h-[440px] max-w-[440px] rounded-full bg-[#11382d]/22 blur-[120px]"
+        />
         <div
           className="absolute inset-0 opacity-[0.035]"
           style={{
@@ -229,7 +246,7 @@ export function Hero() {
           {/* floating fragrance-note glass cards */}
           <motion.div
             aria-hidden
-            style={reduced ? undefined : { opacity: noteOpacity }}
+            style={reduced ? undefined : { opacity: noteOpacity, x: noteX, y: noteY }}
             className="pointer-events-none absolute inset-0 hidden lg:block"
           >
             {NOTES.map((n, i) => (
@@ -260,6 +277,40 @@ export function Hero() {
                   </div>
                 </div>
               </motion.div>
+            ))}
+          </motion.div>
+
+          {/* rising scent trails — pure CSS, sits over the canvas */}
+          <motion.div
+            aria-hidden
+            style={reduced ? undefined : { x: ribbonX }}
+            className="pointer-events-none absolute inset-x-0 top-4 z-10 hidden h-[62%] justify-center gap-6 opacity-70 lg:flex"
+          >
+            {[0, 1, 2, 3].map((i) => (
+              <motion.span
+                key={i}
+                className="block w-px origin-bottom rounded-full"
+                style={{
+                  background:
+                    "linear-gradient(to top, rgba(212,175,55,0) 0%, rgba(212,175,55,0.42) 38%, rgba(232,205,125,0.16) 74%, rgba(212,175,55,0) 100%)",
+                }}
+                animate={
+                  reduced
+                    ? undefined
+                    : {
+                        scaleY: [0.72, 1, 0.8],
+                        scaleX: [1, 2.6, 1],
+                        y: [10, -26, 10],
+                        opacity: [0.18, 0.72, 0.18],
+                      }
+                }
+                transition={{
+                  duration: 6.5 + i * 1.4,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: i * 0.85,
+                }}
+              />
             ))}
           </motion.div>
 

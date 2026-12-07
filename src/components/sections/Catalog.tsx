@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Eye, Star, ShoppingBag, Heart, ArrowUpRight } from "lucide-react";
 import {
@@ -15,6 +15,7 @@ import { bdt, cn } from "@/lib/utils";
 import { BottleThumb } from "@/components/ui/BottleThumb";
 import { SectionHeading } from "@/components/ui/Reveal";
 import { useStore } from "@/components/providers/StoreProvider";
+import { useSmoothTilt } from "@/hooks/useSmoothTilt";
 
 type Filter = CategoryId | "all" | "best";
 
@@ -25,32 +26,13 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
 ];
 
 function TiltCard({ product, index }: { product: Product; index: number }) {
-  const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<BottleSize>(50);
   const [liked, setLiked] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
-  const { add, setQuickView } = useStore();
   const [adding, setAdding] = useState(false);
-
-  const onMove = (e: React.PointerEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(pointer: coarse)").matches) return;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(1100px) rotateY(${px * 11}deg) rotateX(${
-      -py * 11
-    }deg) translateY(-6px)`;
-    el.style.setProperty("--mx", `${(px + 0.5) * 100}%`);
-    el.style.setProperty("--my", `${(py + 0.5) * 100}%`);
-  };
-
-  const onLeave = () => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.transform = "perspective(1100px) rotateY(0deg) rotateX(0deg) translateY(0px)";
-  };
+  const { add, setQuickView } = useStore();
+  const { tiltRef, onPointerMove, onPointerEnter, onPointerLeave } =
+    useSmoothTilt<HTMLDivElement>({ max: 8, lift: 8, damping: 0.1, scale: 1.012 });
 
   const handleAdd = () => {
     setAdding(true);
@@ -71,10 +53,11 @@ function TiltCard({ product, index }: { product: Product; index: number }) {
       className="[perspective:1200px]"
     >
       <div
-        ref={ref}
-        onPointerMove={onMove}
-        onPointerLeave={onLeave}
-        className="group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-white/[0.075] bg-gradient-to-b from-white/[0.045] to-white/[0.012] p-3 transition-[transform,border-color,box-shadow] duration-300 will-change-transform hover:border-gold/30 hover:shadow-[0_40px_90px_-50px_rgba(212,175,55,0.55)]"
+        ref={tiltRef}
+        onPointerMove={onPointerMove}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+        className="group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-white/[0.075] bg-gradient-to-b from-white/[0.045] to-white/[0.012] p-3 transition-[border-color,box-shadow] duration-500 will-change-transform hover:border-gold/30 hover:shadow-[0_40px_90px_-50px_rgba(212,175,55,0.55)]"
         style={{ transformStyle: "preserve-3d" }}
       >
         {/* cursor-follow sheen */}
@@ -150,14 +133,14 @@ function TiltCard({ product, index }: { product: Product; index: number }) {
           />
           <motion.div
             className="relative h-[84%] w-auto"
-            whileHover={{ scale: 1.07, rotate: -2.5, y: -4 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ scale: 1.06, rotate: -2, y: -4 }}
+            transition={{ type: "spring", stiffness: 140, damping: 20 }}
             style={{ transform: "translateZ(40px)" }}
           >
             <BottleThumb product={product} className="h-full w-full" />
           </motion.div>
 
-          <span className="absolute inset-x-3 bottom-3 flex translate-y-3 items-center justify-center gap-1.5 rounded-full border border-white/12 bg-obsidian/75 py-2 text-[10.5px] text-bone/85 opacity-0 backdrop-blur-md transition-all duration-400 group-hover:translate-y-0 group-hover:opacity-100">
+          <span className="absolute inset-x-3 bottom-3 flex translate-y-3 items-center justify-center gap-1.5 rounded-full border border-white/12 bg-obsidian/75 py-2 text-[10.5px] text-bone/85 opacity-0 backdrop-blur-md transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
             <Eye className="h-3.5 w-3.5 text-gold/80" /> Quick View
           </span>
         </button>
@@ -204,9 +187,7 @@ function TiltCard({ product, index }: { product: Product; index: number }) {
               <p className="font-sans text-[15px] font-semibold tracking-tight text-bone">
                 {bdt(price)}
               </p>
-              {compare && (
-                <p className="text-[10.5px] text-smoke line-through">{bdt(compare)}</p>
-              )}
+              {compare && <p className="text-[10.5px] text-smoke line-through">{bdt(compare)}</p>}
             </div>
             <button
               onClick={handleAdd}
