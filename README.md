@@ -105,3 +105,39 @@ The bag is stored in `localStorage` under `genesia.cart.v1` and rehydrated throu
 | Brand info, reviews, quiz logic, districts | `src/lib/data.ts` |
 | Palette, typography, glass utilities | `src/app/globals.css` |
 | Section order | `src/app/page.tsx` |
+
+---
+
+## Deployment
+
+**Live:** https://shahin06066.github.io/genesia-aroma/
+**Repo:** https://github.com/shahin06066/genesia-aroma
+**Temporary preview tunnel:** run `./serve.sh` from the workspace root.
+
+### GitHub Pages (current setup)
+
+`.github/workflows/deploy-pages.yml` builds a static export on every push to `main` and publishes it to the `gh-pages` branch.
+
+The site is served from a subpath (`/genesia-aroma/`), so the export needs a matching base path. `next.config.ts` reads two env vars:
+
+| Variable | Effect |
+| --- | --- |
+| `STATIC_EXPORT=1` | `output: "export"`, `trailingSlash`, unoptimized images |
+| `NEXT_PUBLIC_BASE_PATH=/genesia-aroma` | `basePath` + `assetPrefix` for the Pages subpath |
+
+Local reproduction:
+
+```bash
+npx next build                                                    # normal build
+STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/genesia-aroma npx next build   # Pages build → ./out
+```
+
+Note: on GitHub Pages checkout is client-side only (there is no server), so `placeOrder` is simulated. On Vercel the same code deploys as a normal Next.js app.
+
+### Vercel (recommended for production)
+
+1. Import `shahin06066/genesia-aroma` at vercel.com/new — framework is auto-detected as Next.js.
+2. No environment variables needed; leave the base path empty.
+3. Add `genesiaaroma.com` (or your domain) under Project → Domains.
+
+The Vercel connector in this session has read-only scope, so the deploy has to be triggered from the dashboard or with a token that has deploy permission.
