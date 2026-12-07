@@ -8,6 +8,7 @@ interface Props {
   /** anchor of the plume in scene space (bottle neck) */
   origin?: [number, number, number];
   lowPower?: boolean;
+  moteCount?: number;
 }
 
 /* ── soft round particle sprite, generated once ─────────────────────────── */
@@ -243,7 +244,7 @@ function MistHalo({ dot, origin }: { dot: THREE.Texture | null; origin: [number,
   );
 }
 
-export function ScentPlume({ origin = [0, 1.95, 0], lowPower = false }: Props) {
+export function ScentPlume({ origin = [0, 1.95, 0], lowPower = false, moteCount }: Props) {
   const dot = useSoftDot();
   const wispA = useWispTexture(3);
   const wispB = useWispTexture(11);
@@ -305,7 +306,7 @@ export function ScentPlume({ origin = [0, 1.95, 0], lowPower = false }: Props) {
       )}
 
       {/* the scent itself, as drifting motes */}
-      <ScentMotes count={lowPower ? 46 : 118} origin={origin} dot={dot} />
+      <ScentMotes count={moteCount ?? (lowPower ? 46 : 118)} origin={origin} dot={dot} />
     </group>
   );
 }

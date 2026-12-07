@@ -12,6 +12,7 @@ interface Props {
   pointer: React.MutableRefObject<{ x: number; y: number }>;
   scroll: React.MutableRefObject<number>;
   lowPower?: boolean;
+  quality?: { samples: number; resolution: number; motes: number };
 }
 
 function useLabelTexture(title: string, subtitle: string, accent: string) {
@@ -79,7 +80,13 @@ function useLabelTexture(title: string, subtitle: string, accent: string) {
   }, [title, subtitle, accent]);
 }
 
-export function PerfumeBottle({ palette, pointer, scroll, lowPower = false }: Props) {
+export function PerfumeBottle({
+  palette,
+  pointer,
+  scroll,
+  lowPower = false,
+  quality,
+}: Props) {
   const group = useRef<THREE.Group>(null);
   const capRef = useRef<THREE.Group>(null);
   const glowRef = useRef<THREE.Mesh>(null);
@@ -188,8 +195,8 @@ export function PerfumeBottle({ palette, pointer, scroll, lowPower = false }: Pr
           {/* ── glass body ── */}
           <RoundedBox args={[1.5, 2.06, 0.62]} radius={0.2} smoothness={7} steps={3}>
             <MeshTransmissionMaterial
-              samples={lowPower ? 2 : 5}
-              resolution={lowPower ? 128 : 256}
+              samples={quality?.samples ?? (lowPower ? 2 : 5)}
+              resolution={quality?.resolution ?? (lowPower ? 128 : 256)}
               thickness={0.85}
               roughness={0.045}
               ior={1.52}
@@ -289,7 +296,7 @@ export function PerfumeBottle({ palette, pointer, scroll, lowPower = false }: Pr
       </Float>
 
       {/* scent escaping the atomiser — outside the rotating group so it rises true */}
-      <ScentPlume origin={[0, 1.86, 0.02]} lowPower={lowPower} />
+      <ScentPlume origin={[0, 1.86, 0.02]} lowPower={lowPower} moteCount={quality?.motes} />
     </>
   );
 }

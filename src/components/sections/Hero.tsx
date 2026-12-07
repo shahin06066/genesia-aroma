@@ -7,7 +7,7 @@ import { ArrowDown, Star, Sparkles, MessageCircle, BadgeCheck } from "lucide-rea
 import { ButtonLink } from "@/components/ui/Button";
 import { products } from "@/lib/products";
 import { BRAND, waLink } from "@/lib/data";
-import { isLowPowerDevice } from "@/lib/utils";
+import { isLowPowerDevice, isSoftwareGL, isCompactViewport } from "@/lib/utils";
 import { useSmoothPointer } from "@/hooks/useSmoothPointer";
 import { StaticBottleFallback } from "@/components/three/HeroScene";
 
@@ -52,6 +52,7 @@ export function Hero() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef(0);
   const [lowPower, setLowPower] = useState(false);
+  const [compact, setCompact] = useState(false);
   const reduced = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
@@ -74,7 +75,9 @@ export function Hero() {
   }, [scrollYProgress]);
 
   useEffect(() => {
-    setLowPower(isLowPowerDevice() || Boolean(reduced));
+    // only real hardware limits or reduced-motion fall back to the still image
+    setLowPower(isLowPowerDevice() || isSoftwareGL() || Boolean(reduced));
+    setCompact(isCompactViewport());
   }, [reduced]);
 
   const pointer = useSmoothPointer(95, 24);
@@ -239,8 +242,8 @@ export function Hero() {
 
         {/* ── 3D bottle column ── */}
         <div className="relative order-1 min-h-[46vh] w-full lg:order-2 lg:min-h-[74vh]">
-          <div className="absolute inset-0 -mx-8 lg:mx-0">
-            <HeroScene scrollRef={scrollRef} lowPower={lowPower} />
+          <div className="absolute inset-0 -mx-8 lg:mx-0" data-hero-stage>
+            <HeroScene scrollRef={scrollRef} lowPower={lowPower} compact={compact} />
           </div>
 
           {/* floating fragrance-note glass cards */}
@@ -312,6 +315,18 @@ export function Hero() {
                 }}
               />
             ))}
+          </motion.div>
+
+          {/* interaction hint */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 2, duration: 1 }}
+            className="pointer-events-none absolute inset-x-0 bottom-1 z-20 flex justify-center lg:hidden"
+          >
+            <span className="rounded-full border border-white/12 bg-obsidian/60 px-3 py-1 text-[9px] uppercase tracking-[0.24em] text-ash/60 backdrop-blur-md">
+              Drag the bottle
+            </span>
           </motion.div>
 
           {/* product chip bottom right */}

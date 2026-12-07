@@ -10,6 +10,16 @@ import { products } from "@/lib/products";
 
 const activeProduct = products[0];
 
+/** Marks the scene as live in the DOM (used for QA + the fade-in). */
+function SceneReady() {
+  const { scene } = useThree();
+  useEffect(() => {
+    const el = document.querySelector("[data-hero-stage]");
+    if (el) el.setAttribute("data-webgl", "live");
+  }, [scene]);
+  return null;
+}
+
 function TransparentClear() {
   const { gl } = useThree();
   useEffect(() => {
@@ -72,9 +82,11 @@ export function StaticBottleFallback({ className = "" }: { className?: string })
 export function HeroScene({
   scrollRef,
   lowPower,
+  compact = false,
 }: {
   scrollRef: React.MutableRefObject<number>;
   lowPower: boolean;
+  compact?: boolean;
 }) {
   const [mounted, setMounted] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -84,6 +96,17 @@ export function HeroScene({
   const target = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
+    // don't even mount the canvas if WebGL is unavailable — show the still flacon
+    try {
+      const probe = document.createElement("canvas");
+      const gl =
+        probe.getContext("webgl2") ||
+        probe.getContext("webgl") ||
+        probe.getContext("experimental-webgl");
+      if (!gl) setFailed(true);
+    } catch {
+      setFailed(true);
+    }
     const t = setTimeout(() => setMounted(true), 120);
     return () => clearTimeout(t);
   }, []);
@@ -130,7 +153,46 @@ export function HeroScene({
     return () => io.disconnect();
   }, []);
 
-  const dpr = useMemo<[number, number]>(() => (lowPower ? [1, 1.35] : [1, 1.85]), [lowPower]);
+  // drag-to-rotate: lets touch users actually interact with the bottle
+  const dragging = useRef(false);
+  const dragX = useRef(0);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    const down = (e: PointerEvent) => {
+      dragging.current = true;
+      dragX.current = e.clientX;
+    };
+    const move = (e: PointerEvent) => {
+      if (!dragging.current) return;
+      target.current.x = Math.max(-1, Math.min(1, target.current.x + (e.clientX - dragX.current) / 180));
+      dragX.current = e.clientX;
+    };
+    const up = () => {
+      dragging.current = false;
+    };
+    el.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, []);
+
+  const dpr = useMemo<[number, number]>(
+    () => (lowPower ? [1, 1.2] : compact ? [1, 1.6] : [1, 1.85]),
+    [lowPower, compact],
+  );
+  // reduced transmission sampling keeps phones at 60fps without losing the look
+  const quality = useMemo(
+    () => ({ samples: compact ? 3 : 5, resolution: compact ? 160 : 256, motes: compact ? 70 : 118 }),
+    [compact],
+  );
 
   if (lowPower || failed) {
     return <StaticBottleFallback className="h-full w-full" />;
@@ -155,12 +217,19 @@ export function HeroScene({
         frameloop={visible ? "always" : "never"}
       >
         <Suspense fallback={null}>
-          <PerfumeBottle palette={activeProduct.palette} pointer={pointer} scroll={scrollRef} lowPower={lowPower} />
-          <GoldMist count={lowPower ? 70 : 190} />
+          <PerfumeBottle
+            palette={activeProduct.palette}
+            pointer={pointer}
+            scroll={scrollRef}
+            lowPower={lowPower}
+            quality={quality}
+          />
+          <GoldMist count={compact ? 110 : 190} />
           <SmokeVeil />
           <AdaptiveDpr pixelated />
           <Preload all />
           <TransparentClear />
+          <SceneReady />
         </Suspense>
       </Canvas>
     </div>
